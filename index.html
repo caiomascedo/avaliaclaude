@@ -1,0 +1,791 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>PDF Premium - Caio Macêdo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f2f2f2;color:#1a1a1a;min-height:100vh;padding:20px 15px 90px;}
+    .page-header{text-align:center;margin-bottom:22px;}
+    .page-header img{max-width:90px;margin-bottom:8px;}
+    .page-header h1{font-size:17pt;color:#e63939;margin-bottom:2px;}
+    .page-header p{color:#aaa;font-size:9pt;}
+    .card{background:#fff;border-radius:14px;padding:18px 16px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,0.07);}
+    .card-title{font-size:11pt;font-weight:700;color:#e63939;margin-bottom:13px;padding-bottom:7px;border-bottom:2px solid #fafafa;display:flex;align-items:center;gap:7px;}
+    /* Busca clientes */
+    .cl-busca{display:flex;gap:8px;margin-bottom:11px;}
+    .cl-busca input{flex:1;padding:9px 14px;border-radius:25px;border:1.5px solid #e0e0e0;font-size:11pt;outline:none;transition:border .2s;}
+    .cl-busca input:focus{border-color:#e63939;}
+    .cl-btn{background:#e63939;color:#fff;border:none;border-radius:25px;padding:9px 15px;font-size:11pt;font-weight:700;cursor:pointer;white-space:nowrap;}
+    .cl-btn:active{transform:scale(.97);}
+    .cl-btn.azul{background:#007bff;}
+    .cl-lista{max-height:240px;overflow-y:auto;border:1.5px solid #ebebeb;border-radius:12px;background:#fafafa;}
+    .cl-vazia{text-align:center;padding:28px 14px;color:#bbb;font-size:10pt;line-height:1.7;}
+    .cl-item{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .15s;}
+    .cl-item:last-child{border-bottom:none;}
+    .cl-item:hover{background:#fff4f4;}
+    .cl-item.ativo{background:#fff0f0;border-left:3px solid #e63939;}
+    .cl-avatar{width:38px;height:38px;border-radius:50%;background:#e63939;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12pt;flex-shrink:0;}
+    .cl-info{flex:1;min-width:0;}
+    .cl-nome{font-weight:700;font-size:11pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cl-data{font-size:8.5pt;color:#bbb;margin-top:1px;}
+    .cl-acoes{display:flex;gap:3px;flex-shrink:0;}
+    .cl-acoes button{background:none;border:none;font-size:15pt;cursor:pointer;padding:3px 5px;border-radius:7px;transition:background .15s;}
+    .cl-acoes button:hover{background:#f0f0f0;}
+    /* Form */
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+    .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;}
+    .field{display:flex;flex-direction:column;gap:4px;}
+    .field label{font-size:8pt;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.5px;}
+    .field input,.field textarea,.field select{padding:9px 12px;border:1.5px solid #e8e8e8;border-radius:8px;font-size:11pt;font-family:inherit;outline:none;transition:border .2s;background:#fafafa;color:#1a1a1a;}
+    .field input:focus,.field textarea:focus{border-color:#e63939;background:#fff;}
+    .field input[readonly]{background:#f5f5f5;color:#aaa;}
+    .field textarea{resize:vertical;min-height:68px;}
+    /* Tabela composição unificada */
+    .comp-table{width:100%;border-collapse:collapse;font-size:10pt;margin-top:8px;}
+    .comp-table th{background:#1a1a1a;color:#fff;padding:7px 10px;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+    .comp-table th:first-child{border-radius:6px 0 0 0;}
+    .comp-table th:last-child{border-radius:0 6px 0 0;}
+    .comp-table td{padding:7px 10px;border-bottom:1px solid #f5f5f5;vertical-align:middle;}
+    .comp-table tr:last-child td{border-bottom:none;}
+    .comp-table tr:nth-child(even) td{background:#fafafa;}
+    .comp-table .td-label{font-size:9pt;color:#555;font-weight:600;}
+    .comp-table .td-val{font-size:10.5pt;font-weight:700;color:#1a1a1a;white-space:nowrap;}
+    .comp-table .td-badge{text-align:right;}
+    .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:8pt;font-weight:700;white-space:nowrap;}
+    .b-otimo{background:#28a745;color:#fff;}
+    .b-bom{background:#5cb85c;color:#fff;}
+    .b-saudavel{background:#28a745;color:#fff;}
+    .b-normal{background:#5bc0de;color:#fff;}
+    .b-hidratado{background:#17a2b8;color:#fff;}
+    .b-excelente{background:#28a745;color:#fff;}
+    .b-medio{background:#f0ad4e;color:#fff;}
+    .b-risco{background:#f0ad4e;color:#fff;}
+    .b-baixo{background:#6c757d;color:#fff;}
+    .b-obesidade{background:#e63939;color:#fff;}
+    .b-sobrepeso{background:#fd7e14;color:#fff;}
+    /* 7 dobras */
+    .dobras-resultado{background:#fafafa;border:1.5px solid #ebebeb;border-radius:10px;overflow:hidden;margin-top:10px;}
+    .dobras-row{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid #f0f0f0;font-size:9.5pt;}
+    .dobras-row:last-child{border-bottom:none;}
+    .dobras-label{color:#555;flex:1;}
+    .dobras-val{font-weight:700;color:#1a1a1a;margin-left:8px;}
+    .dobras-ref{font-size:7.5pt;color:#ccc;margin-left:6px;}
+    /* Fotos */
+    .foto-box{border:2px dashed #ddd;border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:border .2s;background:#fafafa;position:relative;min-height:100px;justify-content:center;}
+    .foto-box:hover{border-color:#e63939;}
+    .foto-box img{width:100%;max-height:150px;object-fit:cover;border-radius:6px;display:none;}
+    .foto-box img.has-foto{display:block;}
+    .foto-ph{text-align:center;color:#ccc;font-size:9pt;}
+    .foto-box input{display:none;}
+    .foto-nome{font-size:8pt;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:1px;}
+    .foto-change{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.5);color:#fff;border:none;border-radius:20px;padding:2px 9px;font-size:7.5pt;cursor:pointer;display:none;}
+    .foto-box:hover .foto-change{display:block;}
+    /* Avaliações */
+    .avs-list{display:flex;flex-direction:column;gap:12px;}
+    .av-item{background:#fafafa;border:1.5px solid #ebebeb;border-radius:12px;padding:14px;}
+    .av-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+    .av-num{font-weight:700;color:#e63939;font-size:11pt;}
+    .av-rem{background:#e63939;color:#fff;border:none;border-radius:50%;width:26px;height:26px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+    .btn-add-av{background:#e63939;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:10.5pt;font-weight:700;cursor:pointer;margin-top:10px;display:inline-flex;align-items:center;gap:5px;}
+    .sec-label{font-size:8pt;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:.8px;margin:13px 0 7px;display:flex;align-items:center;gap:6px;}
+    .sec-label::before{content:'';display:inline-block;width:3px;height:11px;background:#e63939;border-radius:2px;}
+    /* Toolbar */
+    .toolbar{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid #e8e8e8;padding:10px 14px;display:flex;gap:8px;z-index:999;}
+    .btn{padding:11px 10px;border:none;border-radius:10px;font-size:10pt;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px;flex:1;justify-content:center;}
+    .btn:active{transform:scale(.97);}
+    .btn-salvar{background:#28a745;color:#fff;}
+    .btn-pdf{background:#e63939;color:#fff;}
+    .btn-postural{background:#17a2b8;color:#fff;}
+    .btn-json{background:#6c757d;color:#fff;}
+    /* Notif */
+    .notif{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:8px 22px;border-radius:30px;font-size:10pt;font-weight:700;z-index:9999;opacity:0;transition:opacity .3s;white-space:nowrap;pointer-events:none;}
+    @media(max-width:520px){.grid2,.grid3{grid-template-columns:1fr;}.btn{font-size:9pt;padding:10px 6px;}}
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <img src="https://i.postimg.cc/Td71K1rH/caio-macedo-logo.png" alt="Logo">
+  <h1>PDF Premium</h1>
+  <p>Caio Macêdo • CREF 007854-G/PI</p>
+</div>
+
+<!-- CLIENTES -->
+<div class="card">
+  <div class="card-title">👥 Clientes</div>
+  <div class="cl-busca">
+    <input type="text" id="clBusca" placeholder="🔍 Buscar cliente..." oninput="renderClientes()">
+    <button class="cl-btn" onclick="novoCliente()">➕ Novo</button>
+    <button class="cl-btn azul" onclick="document.getElementById('jsonInput').click()" title="Carregar JSON">📂</button>
+  </div>
+  <div class="cl-lista" id="clLista">
+    <div class="cl-vazia">Nenhum cliente.<br>Clique em <strong>➕ Novo</strong> para começar.</div>
+  </div>
+</div>
+<input type="file" id="jsonInput" accept=".json" style="display:none" onchange="carregarJSON(this)">
+
+<!-- DADOS DO CLIENTE -->
+<div class="card">
+  <div class="card-title">👤 Dados do Cliente</div>
+  <div class="grid2">
+    <div class="field"><label>Nome completo</label><input type="text" id="nome" placeholder="Ex: João Silva" oninput="syncNome()"></div>
+    <div class="field"><label>Data de nascimento</label><input type="text" id="nasc" placeholder="00/00/0000"></div>
+    <div class="field"><label>Idade</label><input type="number" id="idade" placeholder="30" oninput="recalcTudo()"></div>
+    <div class="field"><label>Altura (m)</label><input type="text" id="altura" placeholder="1,70" oninput="recalcTudo()"></div>
+    <div class="field"><label>Peso inicial (kg)</label><input type="text" id="peso_ini" placeholder="70,0"></div>
+    <div class="field"><label>Sexo</label>
+      <select id="sexo" onchange="recalcTudo()" style="padding:9px 12px;border:1.5px solid #e8e8e8;border-radius:8px;font-size:11pt;outline:none;background:#fafafa;">
+        <option value="M">Masculino</option>
+        <option value="F">Feminino</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- AVALIAÇÕES -->
+<div class="card">
+  <div class="card-title">📊 Avaliações</div>
+  <div class="avs-list" id="avaliacoesList"></div>
+  <button class="btn-add-av" onclick="adicionarAvaliacao()">➕ Adicionar Avaliação</button>
+</div>
+
+<div class="toolbar">
+  <button class="btn btn-salvar" onclick="salvarCliente()">💾 Salvar</button>
+  <button class="btn btn-json" onclick="exportarJSON()">⬇️ JSON</button>
+  <button class="btn btn-pdf" onclick="gerarPDFNormal()">📄 PDF</button>
+  <button class="btn btn-postural" onclick="gerarPDFPostural()">📸 Postural</button>
+</div>
+<div class="notif" id="notif"></div>
+
+<script>
+// ===== ESTADO =====
+let clientes=[], clienteAtual=null, avaliacoes=[], avCount=0;
+
+window.onload=()=>{ carregarStorage(); renderClientes(); adicionarAvaliacao(); };
+
+// ===== STORAGE =====
+function hoje(){ return new Date().toISOString().split('T')[0]; }
+function iniciais(n){ const p=n.trim().split(' '); return p.length>=2?(p[0][0]+p[p.length-1][0]).toUpperCase():n.slice(0,2).toUpperCase(); }
+function pf(v){ return parseFloat((String(v||'')).replace(',','.')); }
+function salvarStorage(){ try{ localStorage.setItem('pdfPremiumClientes',JSON.stringify(clientes)); }catch(e){} }
+function carregarStorage(){ try{ const d=localStorage.getItem('pdfPremiumClientes'); if(d) clientes=JSON.parse(d); }catch(e){ clientes=[]; } }
+
+// ===== EXPORT / IMPORT JSON =====
+function exportarJSON(){
+  salvarClienteSilencioso();
+  const blob=new Blob([JSON.stringify({versao:'1.0',clientes},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`clientes_pdf_premium_${hoje()}.json`; a.click();
+  notif('⬇️ JSON exportado!');
+}
+
+function carregarJSON(input){
+  const file=input.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const d=JSON.parse(e.target.result);
+      if(d.clientes){ clientes=d.clientes; salvarStorage(); renderClientes(); notif(`📂 ${d.clientes.length} cliente(s) carregado(s)!`); }
+      else if(Array.isArray(d)){ clientes=d; salvarStorage(); renderClientes(); notif(`📂 ${d.length} cliente(s) carregado(s)!`); }
+      else{ notif('❌ Formato de arquivo inválido.'); }
+    }catch(err){ notif('❌ Erro ao carregar JSON: '+err.message); }
+  };
+  r.readAsText(file);
+  input.value='';
+}
+
+// ===== CLIENTES =====
+function renderClientes(){
+  const busca=document.getElementById('clBusca').value.toLowerCase().trim();
+  const lista=document.getElementById('clLista');
+  const fil=clientes.filter(c=>c.nome.toLowerCase().includes(busca));
+  if(!fil.length){ lista.innerHTML=`<div class="cl-vazia">${!clientes.length?'Nenhum cliente.<br>Clique em <strong>➕ Novo</strong> para começar.':'Nenhum resultado.'}</div>`; return; }
+  lista.innerHTML=fil.map(c=>`
+    <div class="cl-item ${clienteAtual?.id===c.id?'ativo':''}" onclick="carregarCliente(${c.id})">
+      <div class="cl-avatar">${iniciais(c.nome)}</div>
+      <div class="cl-info">
+        <div class="cl-nome">${c.nome}</div>
+        <div class="cl-data">Atualizado: ${c.ultimaAtualizacao||'—'} • ${(c.avaliacoes||[]).length} avaliação(ões)</div>
+      </div>
+      <div class="cl-acoes">
+        <button onclick="event.stopPropagation();carregarCliente(${c.id})" title="Abrir">📂</button>
+        <button onclick="event.stopPropagation();excluirCliente(${c.id})" title="Excluir">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function novoCliente(){
+  const nome=prompt('Nome do novo cliente:'); if(!nome||!nome.trim()) return;
+  const id=Date.now();
+  clientes.push({id,nome:nome.trim(),ultimaAtualizacao:hoje(),sexo:'M',nasc:'',idade:'',altura:'',pesoIni:'',avaliacoes:[]});
+  salvarStorage(); carregarCliente(id); notif(`✅ "${nome.trim()}" criado!`);
+}
+
+function carregarCliente(id){
+  const c=clientes.find(x=>x.id===id); if(!c) return;
+  clienteAtual=c;
+  document.getElementById('nome').value=c.nome||'';
+  document.getElementById('nasc').value=c.nasc||'';
+  document.getElementById('idade').value=c.idade||'';
+  document.getElementById('altura').value=c.altura||'';
+  document.getElementById('peso_ini').value=c.pesoIni||'';
+  document.getElementById('sexo').value=c.sexo||'M';
+  avaliacoes=c.avaliacoes?.length?JSON.parse(JSON.stringify(c.avaliacoes)):[];
+  avCount=avaliacoes.length?Math.max(...avaliacoes.map(a=>a.id)):0;
+  renderAvaliacoes();
+  if(!avaliacoes.length) adicionarAvaliacao();
+  renderClientes();
+  notif(`✅ "${c.nome}" carregado!`);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function excluirCliente(id){
+  const c=clientes.find(x=>x.id===id);
+  if(!c||!confirm(`Excluir "${c.nome}" permanentemente?`)) return;
+  clientes=clientes.filter(x=>x.id!==id); salvarStorage();
+  if(clienteAtual?.id===id){ clienteAtual=null; limparForm(); }
+  renderClientes(); notif('🗑️ Cliente excluído!');
+}
+
+function syncNome(){ if(clienteAtual){ clienteAtual.nome=document.getElementById('nome').value||clienteAtual.nome; renderClientes(); } }
+
+function salvarCliente(){
+  salvarClienteSilencioso();
+  notif(`💾 "${clienteAtual?.nome||document.getElementById('nome').value||'Cliente'}" salvo!`);
+}
+
+function salvarClienteSilencioso(){
+  const nome=document.getElementById('nome').value||'Cliente';
+  const avs=coletarAvaliacoes();
+  const dados={ nome, nasc:document.getElementById('nasc').value, idade:document.getElementById('idade').value, altura:document.getElementById('altura').value, pesoIni:document.getElementById('peso_ini').value, sexo:document.getElementById('sexo').value, ultimaAtualizacao:hoje(), avaliacoes:avs };
+  if(!clienteAtual){ const id=Date.now(); clienteAtual={id,...dados}; clientes.push(clienteAtual); }
+  else{ Object.assign(clienteAtual,dados); const idx=clientes.findIndex(c=>c.id===clienteAtual.id); if(idx!==-1) clientes[idx]=clienteAtual; }
+  salvarStorage(); renderClientes();
+}
+
+function limparForm(){
+  ['nome','nasc','idade','altura','peso_ini'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('sexo').value='M'; avaliacoes=[]; avCount=0; document.getElementById('avaliacoesList').innerHTML=''; adicionarAvaliacao();
+}
+
+function coletarAvaliacoes(){
+  avaliacoes.forEach(av=>{
+    ['data','peso','gordura','visceral','massamuscular','proteina','agua','tmb','peitoral','biceps','barriga','cintura','quadril','coxa','triceps','axilar','torax','abdominal','suprailiaca','subescapular','pregaCoxa','resumo','motivo'].forEach(c=>{
+      const el=document.getElementById(`${c}-${av.id}`); if(el) av[c]=el.value||'';
+    });
+    av.imc=document.getElementById(`imc-${av.id}`)?.value||av.imc||'';
+  });
+  return JSON.parse(JSON.stringify(avaliacoes));
+}
+
+// ===== AVALIAÇÕES =====
+function adicionarAvaliacao(){
+  avCount++;
+  const id=avCount;
+  avaliacoes.push({id,data:'',peso:'',imc:'',gordura:'',visceral:'',massamuscular:'',proteina:'',agua:'',tmb:'',peitoral:'',biceps:'',barriga:'',cintura:'',quadril:'',coxa:'',triceps:'',axilar:'',torax:'',abdominal:'',suprailiaca:'',subescapular:'',pregaCoxa:'',resumo:'',motivo:'',fotoF:null,fotoL:null,fotoD:null,_dobras:null});
+  renderAvaliacoes();
+  setTimeout(()=>document.getElementById(`av-item-${id}`)?.scrollIntoView({behavior:'smooth',block:'start'}),100);
+  notif(`📋 Avaliação adicionada!`);
+}
+
+function removerAvaliacao(id){
+  if(avaliacoes.length<=1){notif('⚠️ Mantenha ao menos uma avaliação.');return;}
+  if(!confirm('Remover esta avaliação?')) return;
+  avaliacoes=avaliacoes.filter(a=>a.id!==id); renderAvaliacoes();
+}
+
+function renderAvaliacoes(){
+  const lista=document.getElementById('avaliacoesList'); lista.innerHTML='';
+  avaliacoes.forEach((av,idx)=>{
+    const div=document.createElement('div'); div.className='av-item'; div.id=`av-item-${av.id}`;
+    div.innerHTML=buildAvHTML(av,idx); lista.appendChild(div);
+    if(av.fotoF) mostrarFoto(av.id,'f',av.fotoF);
+    if(av.fotoL) mostrarFoto(av.id,'l',av.fotoL);
+    if(av.fotoD) mostrarFoto(av.id,'d',av.fotoD);
+    calcTudo(av.id);
+  });
+}
+
+function recalcTudo(){ avaliacoes.forEach(av=>calcTudo(av.id)); }
+
+function buildAvHTML(av,idx){
+  return `
+  <div class="av-header">
+    <span class="av-num">Avaliação ${idx+1} ${avaliacoes.length>1?`<span style="font-size:8pt;color:#ccc;">de ${avaliacoes.length}</span>`:''}</span>
+    ${avaliacoes.length>1?`<button class="av-rem" onclick="removerAvaliacao(${av.id})">✕</button>`:''}
+  </div>
+  <div class="grid2">
+    <div class="field"><label>Data da Avaliação</label><input type="text" id="data-${av.id}" placeholder="${new Date().toLocaleDateString('pt-BR')}" value="${av.data}" oninput="sync(${av.id},'data',this.value)"></div>
+  </div>
+
+  <div class="sec-label">Composição Corporal</div>
+  <div class="grid3">
+    <div class="field"><label>Peso (kg)</label><input type="text" id="peso-${av.id}" placeholder="70,0" value="${av.peso}" oninput="sync(${av.id},'peso',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>IMC (auto)</label><input type="text" id="imc-${av.id}" value="${av.imc}" readonly></div>
+    <div class="field"><label>% Gordura</label><input type="text" id="gordura-${av.id}" placeholder="14,0" value="${av.gordura}" oninput="sync(${av.id},'gordura',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>Gordura Visceral</label><input type="text" id="visceral-${av.id}" placeholder="4,8" value="${av.visceral}" oninput="sync(${av.id},'visceral',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>Massa Muscular (kg)</label><input type="text" id="massamuscular-${av.id}" placeholder="40,0" value="${av.massamuscular}" oninput="sync(${av.id},'massamuscular',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>% Proteína</label><input type="text" id="proteina-${av.id}" placeholder="16,5" value="${av.proteina}" oninput="sync(${av.id},'proteina',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>% Água Corporal</label><input type="text" id="agua-${av.id}" placeholder="55,0" value="${av.agua}" oninput="sync(${av.id},'agua',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>TMB (kcal)</label><input type="text" id="tmb-${av.id}" placeholder="1650" value="${av.tmb}" oninput="sync(${av.id},'tmb',this.value);calcTudo(${av.id})"></div>
+  </div>
+  <!-- Preview tabela composição unificada -->
+  <div id="comp-preview-${av.id}"></div>
+
+  <div class="sec-label">Medidas Corporais (cm)</div>
+  <div class="grid3">
+    <div class="field"><label>Peitoral</label><input type="text" id="peitoral-${av.id}" placeholder="100" value="${av.peitoral}" oninput="sync(${av.id},'peitoral',this.value)"></div>
+    <div class="field"><label>Bíceps D/E</label><input type="text" id="biceps-${av.id}" placeholder="32 / 31" value="${av.biceps}" oninput="sync(${av.id},'biceps',this.value)"></div>
+    <div class="field"><label>Barriga</label><input type="text" id="barriga-${av.id}" placeholder="85" value="${av.barriga}" oninput="sync(${av.id},'barriga',this.value)"></div>
+    <div class="field"><label>Cintura</label><input type="text" id="cintura-${av.id}" placeholder="82" value="${av.cintura}" oninput="sync(${av.id},'cintura',this.value)"></div>
+    <div class="field"><label>Quadril</label><input type="text" id="quadril-${av.id}" placeholder="100" value="${av.quadril}" oninput="sync(${av.id},'quadril',this.value)"></div>
+    <div class="field"><label>Coxa D/E</label><input type="text" id="coxa-${av.id}" placeholder="60 / 59" value="${av.coxa}" oninput="sync(${av.id},'coxa',this.value)"></div>
+  </div>
+
+  <div class="sec-label">Pregas Cutâneas — 7 Dobras (mm)</div>
+  <div class="grid3">
+    <div class="field"><label>Tríceps</label><input type="text" id="triceps-${av.id}" placeholder="28" value="${av.triceps}" oninput="sync(${av.id},'triceps',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>Axilar Média</label><input type="text" id="axilar-${av.id}" placeholder="12" value="${av.axilar}" oninput="sync(${av.id},'axilar',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>Tórax</label><input type="text" id="torax-${av.id}" placeholder="5" value="${av.torax}" oninput="sync(${av.id},'torax',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>Abdominal</label><input type="text" id="abdominal-${av.id}" placeholder="5" value="${av.abdominal}" oninput="sync(${av.id},'abdominal',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>Suprailíaca</label><input type="text" id="suprailiaca-${av.id}" placeholder="10" value="${av.suprailiaca}" oninput="sync(${av.id},'suprailiaca',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>Subescapular</label><input type="text" id="subescapular-${av.id}" placeholder="18" value="${av.subescapular}" oninput="sync(${av.id},'subescapular',this.value);calcTudo(${av.id})"></div>
+    <div class="field"><label>Coxa (prega)</label><input type="text" id="pregaCoxa-${av.id}" placeholder="18" value="${av.pregaCoxa}" oninput="sync(${av.id},'pregaCoxa',this.value);calcTudo(${av.id})"></div>
+  </div>
+  <!-- Preview 7 dobras -->
+  <div id="dobras-preview-${av.id}"></div>
+
+  <div class="sec-label">Fotos Posturais</div>
+  <div class="grid3">
+    ${[['f','Frontal'],['l','Lateral'],['d','Dorsal']].map(([t,l])=>`
+    <div class="foto-box" onclick="document.getElementById('file-${t}-${av.id}').click()">
+      <img id="img-${t}-${av.id}" src="" alt="${l}">
+      <div class="foto-ph" id="ph-${t}-${av.id}">📷<br><strong>${l}</strong></div>
+      <span class="foto-nome">${l}</span>
+      <button class="foto-change" onclick="event.stopPropagation();document.getElementById('file-${t}-${av.id}').click()">Trocar</button>
+      <input type="file" id="file-${t}-${av.id}" accept="image/*" onchange="carregarFoto(${av.id},'${t}',this)">
+    </div>`).join('')}
+  </div>
+
+  <div class="sec-label">Observações</div>
+  <div class="grid2">
+    <div class="field"><label>Objetivos / Anamnese</label><textarea id="motivo-${av.id}" placeholder="Objetivos do cliente..." oninput="sync(${av.id},'motivo',this.value)">${av.motivo}</textarea></div>
+    <div class="field"><label>Análise Postural / Resumo</label><textarea id="resumo-${av.id}" placeholder="Desvios posturais, recomendações..." oninput="sync(${av.id},'resumo',this.value)">${av.resumo}</textarea></div>
+  </div>`;
+}
+
+// ===== SYNC =====
+function sync(id,campo,val){ const av=avaliacoes.find(a=>a.id===id); if(av) av[campo]=val; }
+
+// ===== CLASSIFICAÇÕES =====
+function getBadge(v,campo){
+  if(campo==='peso')   return v<50?['b-baixo','Baixo']:v<70?['b-normal','Médio']:['b-risco','Alto'];
+  if(campo==='imc')    return v<18.5?['b-baixo','Abaixo do peso']:v<25?['b-saudavel','Saudável']:v<30?['b-sobrepeso','Sobrepeso']:['b-obesidade','Obesidade'];
+  if(campo==='gordura')return v<12?['b-otimo','Ótimo']:v<18?['b-bom','Bom']:v<25?['b-normal','Médio']:v<30?['b-medio','Elevado']:['b-obesidade','Obesidade'];
+  if(campo==='visceral')return v<9?['b-baixo','Baixo risco']:v<13?['b-risco','Médio risco']:['b-obesidade','Alto risco'];
+  if(campo==='massamuscular')return v<30?['b-baixo','Baixo']:v<45?['b-normal','Médio']:['b-otimo','Alto'];
+  if(campo==='proteina')return v<14?['b-baixo','Baixo']:v<16?['b-normal','Médio']:['b-excelente','Excelente'];
+  if(campo==='agua')   return v<45?['b-baixo','Desidratado']:v<60?['b-hidratado','Hidratado']:['b-otimo','Muito hidratado'];
+  if(campo==='tmb')    return v<1200?['b-baixo','Baixo']:v<1500?['b-normal','Normal']:['b-otimo','Alto'];
+  return ['b-normal','—'];
+}
+
+// Mapa cor PDF por classe
+const PDF_CORES={
+  'b-otimo':[40,167,69],'b-bom':[92,184,92],'b-saudavel':[40,167,69],'b-excelente':[40,167,69],
+  'b-normal':[91,192,222],'b-hidratado':[23,162,184],
+  'b-medio':[240,173,78],'b-risco':[240,173,78],'b-sobrepeso':[253,126,20],
+  'b-baixo':[108,117,125],'b-obesidade':[230,57,57]
+};
+
+// ===== CALC TUDO =====
+function calcTudo(id){
+  const av=avaliacoes.find(a=>a.id===id); if(!av) return;
+  const h=pf(document.getElementById('altura')?.value);
+  const p=pf(document.getElementById(`peso-${id}`)?.value||av.peso);
+  if(!isNaN(h)&&!isNaN(p)&&h>0){
+    const imc=(p/(h*h)).toFixed(1).replace('.',',');
+    const el=document.getElementById(`imc-${id}`); if(el){el.value=imc;av.imc=imc;}
+  }
+  renderCompPreview(id);
+  calcDobras(id);
+}
+
+function renderCompPreview(id){
+  const av=avaliacoes.find(a=>a.id===id); if(!av) return;
+  const el=document.getElementById(`comp-preview-${id}`); if(!el) return;
+  const campos=[
+    {k:'peso',l:'Peso',src:`peso-${id}`,u:'kg'},
+    {k:'imc',l:'IMC',src:`imc-${id}`,u:''},
+    {k:'gordura',l:'% Gordura Corporal',src:`gordura-${id}`,u:'%'},
+    {k:'visceral',l:'Gordura Visceral',src:`visceral-${id}`,u:''},
+    {k:'massamuscular',l:'Massa Muscular',src:`massamuscular-${id}`,u:'kg'},
+    {k:'proteina',l:'% Proteína',src:`proteina-${id}`,u:'%'},
+    {k:'agua',l:'% Água Corporal',src:`agua-${id}`,u:'%'},
+    {k:'tmb',l:'TMB',src:`tmb-${id}`,u:'kcal'},
+  ];
+  const temAlgum=campos.some(c=>{ const v=pf(document.getElementById(c.src)?.value||av[c.k]||''); return !isNaN(v)&&v>0; });
+  if(!temAlgum){el.innerHTML='';return;}
+  let rows='';
+  campos.forEach(c=>{
+    const vStr=(document.getElementById(c.src)?.value||av[c.k]||'').replace(',','.');
+    const v=parseFloat(vStr);
+    if(isNaN(v)||v===0){rows+=`<tr><td class="td-label">${c.l}</td><td class="td-val" style="color:#ddd;">—</td><td class="td-badge"></td></tr>`;return;}
+    const[cls,txt]=getBadge(v,c.k);
+    const display=c.k==='tmb'?v.toFixed(0):v.toFixed(1).replace('.',',');
+    rows+=`<tr><td class="td-label">${c.l}</td><td class="td-val">${display} ${c.u}</td><td class="td-badge"><span class="badge ${cls}">${txt}</span></td></tr>`;
+  });
+  el.innerHTML=`<table class="comp-table" style="margin-top:10px;"><thead><tr><th>Indicador</th><th>Valor</th><th style="text-align:right;">Classificação</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function calcDobras(id){
+  const av=avaliacoes.find(a=>a.id===id); if(!av) return;
+  const el=document.getElementById(`dobras-preview-${id}`); if(!el) return;
+  const keys=['triceps','axilar','torax','abdominal','suprailiaca','subescapular','pregaCoxa'];
+  const vals=keys.map(k=>pf(document.getElementById(`${k}-${id}`)?.value||av[k]||''));
+  if(vals.some(isNaN)||vals.every(v=>v===0)){el.innerHTML='';av._dobras=null;return;}
+  const soma=vals.reduce((a,b)=>a+b,0);
+  const idade=pf(document.getElementById('idade')?.value||'30')||30;
+  const dens=1.112-(0.00043499*soma)+(0.00000055*soma*soma)-(0.00028826*idade);
+  const pctG=Math.max(5,Math.min(50,((4.95/dens)-4.5)*100));
+  const peso=pf(document.getElementById(`peso-${id}`)?.value||av.peso||'0');
+  const mG=(pctG/100)*peso, mM=peso-mG;
+  const cin=pf(document.getElementById(`cintura-${id}`)?.value||av.cintura||'0');
+  const quad=pf(document.getElementById(`quadril-${id}`)?.value||av.quadril||'0');
+  const rcq=cin&&quad?(cin/quad).toFixed(2):'—';
+  const bicStr=document.getElementById(`biceps-${id}`)?.value||av.biceps||'0';
+  const circBr=pf(bicStr.match(/[\d,.]+/)?.[0]||'0');
+  const tri=vals[0]; let AMB='—',AGB='—';
+  if(circBr>0&&tri>0){ const ambV=Math.pow(circBr-(tri*.1),2)/(4*Math.PI); const agbV=(Math.pow(circBr,2)/(4*Math.PI))-ambV; AMB=ambV.toFixed(2); AGB=agbV.toFixed(2); }
+  av._dobras={soma,dens,pctG,mG,mM,rcq,AMB,AGB};
+  const sexo=document.getElementById('sexo')?.value||'M';
+  const rcqRef=sexo==='F'?'< 0,71 mulheres':'< 0,85 homens';
+  el.innerHTML=`
+    <div class="sec-label" style="margin-top:14px;">Resultado — 7 Dobras</div>
+    <div class="dobras-resultado">
+      <div class="dobras-row"><span class="dobras-label">📊 IMC</span><span class="dobras-val">${av.imc||'—'}</span><span class="dobras-ref">(18,50 – 25,00)</span></div>
+      <div class="dobras-row"><span class="dobras-label">💧 % Massa Gorda</span><span class="dobras-val">${pctG.toFixed(2)}%</span><span class="dobras-ref">(13,0% – 25,0%)</span></div>
+      <div class="dobras-row"><span class="dobras-label">💪 % Massa Magra</span><span class="dobras-val">${(100-pctG).toFixed(2)}%</span><span class="dobras-ref">(75,0% – 87,0%)</span></div>
+      <div class="dobras-row"><span class="dobras-label">⚖️ Massa Gorda</span><span class="dobras-val">${mG.toFixed(2)} kg</span><span class="dobras-ref">(6,71 – 12,90 kg)</span></div>
+      <div class="dobras-row"><span class="dobras-label">🏋️ Massa Magra</span><span class="dobras-val">${mM.toFixed(2)} kg</span><span class="dobras-ref">(38,70 – 44,89 kg)</span></div>
+      <div class="dobras-row"><span class="dobras-label">📐 Densidade Corporal</span><span class="dobras-val">${dens.toFixed(5)}</span></div>
+      <div class="dobras-row"><span class="dobras-label">📏 Soma das Dobras</span><span class="dobras-val">${soma.toFixed(2)} mm</span></div>
+      <div class="dobras-row"><span class="dobras-label">📐 Razão Cintura/Quadril</span><span class="dobras-val">${rcq}</span><span class="dobras-ref">(${rcqRef})</span></div>
+      <div class="dobras-row"><span class="dobras-label">💪 Área Muscular do Braço (AMB)</span><span class="dobras-val">${AMB} cm²</span></div>
+      <div class="dobras-row"><span class="dobras-label">🍔 Área de Gordura do Braço (AGB)</span><span class="dobras-val">${AGB} cm²</span></div>
+    </div>`;
+}
+
+// ===== FOTOS =====
+function carregarFoto(id,tipo,input){
+  const file=input.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    const src=e.target.result;
+    const av=avaliacoes.find(a=>a.id===id);
+    if(av){if(tipo==='f')av.fotoF=src;else if(tipo==='l')av.fotoL=src;else av.fotoD=src;}
+    mostrarFoto(id,tipo,src);
+  };
+  r.readAsDataURL(file);
+}
+function mostrarFoto(id,tipo,src){
+  const img=document.getElementById(`img-${tipo}-${id}`),ph=document.getElementById(`ph-${tipo}-${id}`);
+  if(img&&ph){img.src=src;img.classList.add('has-foto');ph.style.display='none';}
+}
+
+// ===== PDF HELPERS =====
+function getImgDataURL(src){ return new Promise(res=>{ const img=new Image();img.crossOrigin='Anonymous';img.onload=()=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);res(c.toDataURL('image/jpeg',.82));};img.onerror=()=>res(null);img.src=src;}); }
+
+function pdfHeader(doc,nome,data,avN,total,nasc,idade,alt){
+  doc.setFillColor(26,26,26);doc.rect(0,0,210,40,'F');
+  doc.setFillColor(230,57,57);doc.triangle(95,0,210,0,210,40,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(255,255,255);doc.text(nome,14,16);
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(170,170,170);
+  doc.text(`Nasc.: ${nasc||'—'}  •  ${idade||'—'} anos  •  ${alt||'—'} m`,14,24);
+  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(190,190,190);doc.text('RELATÓRIO ANTROPOMÉTRICO',196,11,{align:'right'});
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(255,255,255);doc.text(data,196,21,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(170,170,170);doc.text(`Avaliação ${avN} de ${total}`,196,29,{align:'right'});
+}
+
+function pdfInfoBar(doc,itens,y){
+  doc.setFillColor(245,245,245);doc.rect(0,y,210,14,'F');
+  doc.setDrawColor(230,57,57);doc.setLineWidth(.5);doc.line(0,y+14,210,y+14);
+  const w=210/itens.length;
+  itens.forEach((it,i)=>{
+    const x=i*w+w/2;
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(150,150,150);doc.text(it.label,x,y+5,{align:'center'});
+    doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...(it.cor||[26,26,26]));doc.text(it.valor,x,y+12,{align:'center'});
+    if(i<itens.length-1){doc.setDrawColor(215,215,215);doc.setLineWidth(.3);doc.line(i*w+w,y+3,i*w+w,y+12);}
+  });
+}
+
+function pdfSecTitle(doc,titulo,y){
+  doc.setFillColor(230,57,57);doc.rect(14,y,3,5,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(26,26,26);doc.text(titulo.toUpperCase(),20,y+4);
+  return y+9;
+}
+
+function pdfFooter(doc,n,total){
+  const pH=297;
+  doc.setFillColor(26,26,26);doc.rect(0,pH-18,210,18,'F');
+  doc.setFillColor(230,57,57);doc.rect(0,pH-18,3,18,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(255,255,255);doc.text('Caio Macêdo',10,pH-10);
+  doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(155,155,155);
+  doc.text('CREF 007854-G/PI  •  kaiuh100@gmail.com  •  @caiomacedo.personal  •  (86) 98879-6410  •  Teresina – PI',10,pH-5);
+  doc.setTextColor(110,110,110);doc.text(`Pág. ${n} de ${total}`,200,pH-5,{align:'right'});
+}
+
+function calcDiffStr(curStr,prevStr,inverso=false){
+  const a=pf(curStr),b=pf(prevStr); if(isNaN(a)||isNaN(b)||b===0) return '';
+  const d=a-b; if(d===0) return ''; const ok=inverso?d<0:d>0;
+  return `${ok?'▼':'▲'} ${Math.abs(d).toFixed(1).replace('.',',')}`;
+}
+
+// ===== PDF NORMAL =====
+async function gerarPDFNormal(){
+  coletarAvaliacoes(); notif('📄 Gerando PDF Premium...');
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const nome=document.getElementById('nome').value||'Cliente';
+  const nasc=document.getElementById('nasc').value||'—';
+  const idade=document.getElementById('idade').value||'—';
+  const alt=document.getElementById('altura').value||'—';
+  const pesoIni=document.getElementById('peso_ini').value||'—';
+  const sexo=document.getElementById('sexo').value||'M';
+  const total=avaliacoes.length;
+
+  for(let i=0;i<avaliacoes.length;i++){
+    if(i>0) doc.addPage();
+    const av=avaliacoes[i], prev=i>0?avaliacoes[i-1]:null;
+    pdfHeader(doc,nome,av.data||new Date().toLocaleDateString('pt-BR'),i+1,total,nasc,idade,alt);
+
+    const infoItens=[{label:'Peso Inicial',valor:`${pesoIni} kg`},{label:'Peso Atual',valor:`${av.peso||'—'} kg`},{label:'Altura',valor:`${alt} m`},{label:'IMC',valor:av.imc||'—'}];
+    if(prev){ const pA=pf(av.peso),pB=pf(prev.peso); if(!isNaN(pA)&&!isNaN(pB)){const d=pA-pB;infoItens.push({label:'Variação de Peso',valor:`${d>0?'+':''}${d.toFixed(1)} kg`,cor:d<0?[40,167,69]:[220,53,69]});} }
+    pdfInfoBar(doc,infoItens,40);
+    let y=58;
+
+    // ===== TABELA COMPOSIÇÃO CORPORAL UNIFICADA =====
+    y=pdfSecTitle(doc,'Composição Corporal + Classificações',y);
+    const compCampos=[
+      {l:'Peso',val:av.peso,u:'kg',campo:'peso'},
+      {l:'IMC',val:av.imc,u:'',campo:'imc'},
+      {l:'% Gordura Corporal',val:av.gordura,u:'%',campo:'gordura'},
+      {l:'Gordura Visceral',val:av.visceral,u:'',campo:'visceral'},
+      {l:'Massa Muscular',val:av.massamuscular,u:'kg',campo:'massamuscular'},
+      {l:'% Proteína',val:av.proteina,u:'%',campo:'proteina'},
+      {l:'% Água Corporal',val:av.agua,u:'%',campo:'agua'},
+      {l:'TMB',val:av.tmb,u:'kcal',campo:'tmb'},
+    ];
+
+    // Monta body com badge colorido inline na célula
+    const compBody=compCampos.map(c=>{
+      const v=pf(c.val); const display=isNaN(v)||v===0?'—':(c.campo==='tmb'?v.toFixed(0):v.toFixed(1).replace('.',','))+` ${c.u}`;
+      let diffStr=''; if(prev){ diffStr=calcDiffStr(c.val,prev[c.campo],c.campo==='gordura'||c.campo==='visceral'); }
+      const[cls,txt]=isNaN(v)||v===0?['','—']:getBadge(v,c.campo);
+      return[c.l, display, txt, diffStr];
+    });
+
+    doc.autoTable({
+      startY:y, margin:{left:14}, tableWidth:182,
+      head:[['Indicador','Valor','Classificação',prev?'Variação':'']],
+      body:compBody, theme:'plain',
+      styles:{fontSize:8.5,cellPadding:3,font:'helvetica',valign:'middle'},
+      headStyles:{fillColor:[26,26,26],textColor:[255,255,255],fontSize:7.5,fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[250,250,250]},
+      columnStyles:{
+        0:{cellWidth:60,fontStyle:'bold'},
+        1:{cellWidth:38,halign:'center'},
+        2:{cellWidth:50,halign:'center'},
+        3:{cellWidth:34,halign:'center'}
+      },
+      didParseCell:(data)=>{
+        if(data.section==='body'&&data.column.index===2){
+          // Badge colorido na célula classificação
+          const txt=data.cell.raw;
+          const rowIdx=data.row.index;
+          const campo=compCampos[rowIdx]?.campo;
+          const v=pf(compCampos[rowIdx]?.val);
+          if(!isNaN(v)&&v>0&&campo){
+            const[cls]=getBadge(v,campo);
+            const cor=PDF_CORES[cls]||[108,117,125];
+            data.cell.styles.textColor=cor;
+            data.cell.styles.fontStyle='bold';
+          } else { data.cell.styles.textColor=[180,180,180]; }
+        }
+        if(data.section==='body'&&data.column.index===3){
+          const v=data.cell.raw;
+          if(v&&v.includes('▼')) data.cell.styles.textColor=[40,167,69];
+          else if(v&&v.includes('▲')) data.cell.styles.textColor=[220,53,69];
+          else data.cell.styles.textColor=[180,180,180];
+          data.cell.styles.fontStyle='bold';
+        }
+      }
+    });
+    y=doc.lastAutoTable.finalY+5;
+
+    // Barra IMC visual
+    const imcV=pf(av.imc);
+    if(!isNaN(imcV)&&imcV>0){
+      const pct=Math.min(100,Math.max(0,((imcV-10)/30)*100));
+      const bc=imcV<18.5?[108,117,125]:imcV<25?[40,167,69]:imcV<30?[253,126,20]:[230,57,57];
+      doc.setFillColor(232,232,232);doc.roundedRect(14,y,182,5,2,2,'F');
+      doc.setFillColor(...bc);doc.roundedRect(14,y,182*(pct/100),5,2,2,'F');
+      doc.setFont('helvetica','normal');doc.setFontSize(5.5);doc.setTextColor(130,130,130);
+      doc.text('Abaixo do peso',14,y+8);doc.text('Saudável',105,y+8,{align:'center'});doc.text('Obeso',196,y+8,{align:'right'});
+      y+=13;
+    }
+
+    // ===== 7 DOBRAS =====
+    if(av._dobras){
+      const db=av._dobras;
+      const rcqRef=sexo==='F'?'< 0,71':'< 0,85';
+      y=pdfSecTitle(doc,'Análise Antropométrica — 7 Dobras',y);
+      const dbBody=[
+        ['📊 IMC',av.imc||'—','(18,50 – 25,00)'],
+        ['💧 % Massa Gorda',`${db.pctG.toFixed(2)}%`,'(13,0% – 25,0%)'],
+        ['💪 % Massa Magra',`${(100-db.pctG).toFixed(2)}%`,'(75,0% – 87,0%)'],
+        ['⚖️ Massa Gorda',`${db.mG.toFixed(2)} kg`,'(6,71 – 12,90 kg)'],
+        ['🏋️ Massa Magra',`${db.mM.toFixed(2)} kg`,'(38,70 – 44,89 kg)'],
+        ['📐 Densidade Corporal',db.dens.toFixed(5),''],
+        ['📏 Soma das Dobras',`${db.soma.toFixed(2)} mm`,''],
+        ['📐 Razão Cintura/Quadril',String(db.rcq),`(${rcqRef})`],
+        ['💪 Área Muscular do Braço (AMB)',`${db.AMB} cm²`,''],
+        ['🍔 Área de Gordura do Braço (AGB)',`${db.AGB} cm²`,''],
+      ];
+      doc.autoTable({
+        startY:y, margin:{left:14}, tableWidth:182,
+        head:[['Indicador','Valor','Referência']],
+        body:dbBody, theme:'plain',
+        styles:{fontSize:8,cellPadding:2.8,font:'helvetica'},
+        headStyles:{fillColor:[26,26,26],textColor:[255,255,255],fontSize:7.5,fontStyle:'bold'},
+        alternateRowStyles:{fillColor:[250,250,250]},
+        columnStyles:{0:{cellWidth:80},1:{cellWidth:48,fontStyle:'bold',halign:'center'},2:{cellWidth:54,textColor:[150,150,150],fontSize:7}},
+      });
+      y=doc.lastAutoTable.finalY+6;
+    }
+
+    // ===== MEDIDAS + PREGAS =====
+    const mKeys=['peitoral','biceps','barriga','cintura','quadril','coxa'];
+    const mLabels=['Peitoral','Bíceps D/E','Barriga','Cintura','Quadril','Coxa D/E'];
+    const medBody=mKeys.map((k,ki)=>{
+      const cur=av[k]||'—'; let dif='';
+      if(prev){const a=pf((av[k]||'').match(/[\d,.]+/)?.[0]||''),b=pf((prev[k]||'').match(/[\d,.]+/)?.[0]||'');if(!isNaN(a)&&!isNaN(b)){const d=a-b;dif=(d>0?'+':'')+d.toFixed(1);}}
+      return[mLabels[ki],cur,dif];
+    });
+    const pKeys=['triceps','axilar','torax','abdominal','suprailiaca','subescapular','pregaCoxa'];
+    const pLabels=['Tríceps','Axilar Média','Tórax','Abdominal','Suprailíaca','Subescapular','Coxa'];
+    const pregBody=pKeys.map((k,ki)=>{
+      const cur=av[k]||'—'; let dif='';
+      if(prev){const a=pf(av[k]),b=pf(prev[k]);if(!isNaN(a)&&!isNaN(b)){const d=a-b;dif=(d>0?'+':'')+d.toFixed(1);}}
+      return[pLabels[ki],cur,dif];
+    });
+    y=pdfSecTitle(doc,'Medidas Corporais (cm)',y);
+    const tHead=prev?['','Atual','Var.']:['','Atual',''];
+    const tOpts={
+      styles:{fontSize:8,cellPadding:2.5,font:'helvetica'},
+      headStyles:{fillColor:[26,26,26],textColor:[255,255,255],fontSize:7.5,fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[250,250,250]},
+      columnStyles:{0:{cellWidth:36},1:{cellWidth:26,fontStyle:'bold',halign:'center'},2:{cellWidth:22,halign:'right'}},
+      theme:'plain',
+      didParseCell:(d)=>{if(d.section==='body'&&d.column.index===2){const v=d.cell.raw;if(v&&v.startsWith('-'))d.cell.styles.textColor=[40,167,69];else if(v&&v.startsWith('+'))d.cell.styles.textColor=[220,53,69];d.cell.styles.fontStyle='bold';}}
+    };
+    doc.autoTable({...tOpts,startY:y,tableWidth:86,margin:{left:14},head:[tHead],body:medBody});
+    doc.autoTable({...tOpts,startY:y,tableWidth:86,margin:{left:110},head:[['Prega Cutânea','mm',prev?'Var.':'']],body:pregBody});
+    y=doc.lastAutoTable.finalY+7;
+
+    if(av.motivo?.trim()){y=pdfSecTitle(doc,'Objetivos / Anamnese',y);const ml=doc.splitTextToSize(av.motivo,182);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(60,60,60);doc.text(ml,14,y);y+=ml.length*4.5+5;}
+    if(av.resumo?.trim()){
+      y=pdfSecTitle(doc,'Análise Postural',y);
+      const rl=doc.splitTextToSize(av.resumo,172);const rh=rl.length*4.5+12;
+      doc.setFillColor(255,244,244);doc.setDrawColor(230,57,57);doc.setLineWidth(.4);doc.roundedRect(14,y-2,182,rh,2,2,'FD');
+      doc.setFillColor(230,57,57);doc.rect(14,y-2,3,rh,'F');
+      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(50,50,50);doc.text(rl,20,y+6);
+    }
+    pdfFooter(doc,i+1,total);
+  }
+  doc.save(`Relatorio_Premium_${nome.replace(/\s+/g,'_')}.pdf`);
+  notif(`✅ PDF gerado com ${total} avaliação(ões)!`);
+}
+
+// ===== PDF POSTURAL =====
+async function gerarPDFPostural(){
+  coletarAvaliacoes(); notif('📸 Gerando PDF Postural...');
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const nome=document.getElementById('nome').value||'Cliente';
+  const nasc=document.getElementById('nasc').value||'—';
+  const idade=document.getElementById('idade').value||'—';
+  const alt=document.getElementById('altura').value||'—';
+  const sexo=document.getElementById('sexo').value||'M';
+  const total=avaliacoes.length;
+
+  for(let i=0;i<avaliacoes.length;i++){
+    if(i>0) doc.addPage();
+    const av=avaliacoes[i];
+    pdfHeader(doc,nome,av.data||new Date().toLocaleDateString('pt-BR'),i+1,total,nasc,idade,alt);
+    pdfInfoBar(doc,[{label:'Altura',valor:`${alt} m`},{label:'Peso',valor:`${av.peso||'—'} kg`},{label:'IMC',valor:av.imc||'—'},{label:'% Gordura',valor:`${av.gordura||'—'}%`}],40);
+    let y=58;
+
+    const temF=!!av.fotoF,temL=!!av.fotoL,temD=!!av.fotoD;
+    if(temF||temL||temD){
+      y=pdfSecTitle(doc,'Registro Fotográfico Postural',y);
+      const fW=56,fH=74,gap=5,qtd=(temF?1:0)+(temL?1:0)+(temD?1:0);
+      let fx=(210-(qtd*fW+(qtd-1)*gap))/2;
+      const drawF=async(src,label)=>{
+        doc.setFillColor(242,242,242);doc.roundedRect(fx,y,fW,fH+9,3,3,'F');
+        doc.setDrawColor(218,218,218);doc.setLineWidth(.3);doc.roundedRect(fx,y,fW,fH+9,3,3,'S');
+        try{const d=await getImgDataURL(src);if(d)doc.addImage(d,'JPEG',fx+1,y+1,fW-2,fH,'','FAST');}catch(e){}
+        doc.setFillColor(26,26,26);doc.rect(fx,y+fH,fW,9,'F');
+        doc.setFillColor(230,57,57);doc.rect(fx,y+fH,3,9,'F');
+        doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(255,255,255);
+        doc.text(label,fx+fW/2+1,y+fH+6,{align:'center'}); fx+=fW+gap;
+      };
+      if(temF)await drawF(av.fotoF,'VISTA FRONTAL');
+      if(temL)await drawF(av.fotoL,'VISTA LATERAL');
+      if(temD)await drawF(av.fotoD,'VISTA DORSAL');
+      y+=fH+9+10;
+    }
+
+    if(av.resumo?.trim()){
+      y=pdfSecTitle(doc,'Análise Postural',y);
+      const rl=doc.splitTextToSize(av.resumo,172);const rh=rl.length*4.5+12;
+      doc.setFillColor(255,244,244);doc.setDrawColor(230,57,57);doc.setLineWidth(.5);doc.roundedRect(14,y-2,182,rh,2,2,'FD');
+      doc.setFillColor(230,57,57);doc.rect(14,y-2,3,rh,'F');
+      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(50,50,50);doc.text(rl,20,y+6);y+=rh+8;
+    }else{ y=pdfSecTitle(doc,'Análise Postural',y); doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(160,160,160);doc.text('Nenhuma análise registrada.',14,y);y+=10; }
+
+    if(av._dobras){
+      const db=av._dobras;const rcqRef=sexo==='F'?'< 0,71':'< 0,85';
+      y=pdfSecTitle(doc,'Indicadores — 7 Dobras',y);
+      doc.autoTable({
+        startY:y,margin:{left:14},tableWidth:182,
+        head:[['Indicador','Valor','Referência']],
+        body:[['💧 % Massa Gorda',`${db.pctG.toFixed(2)}%`,'(13,0% – 25,0%)'],['⚖️ Massa Gorda',`${db.mG.toFixed(2)} kg`,'(6,71 – 12,90 kg)'],['🏋️ Massa Magra',`${db.mM.toFixed(2)} kg`,''],['📐 R. Cintura/Quadril',String(db.rcq),`(${rcqRef})`],['💪 AMB',`${db.AMB} cm²`,''],['🍔 AGB',`${db.AGB} cm²`,'']],
+        theme:'plain',styles:{fontSize:8,cellPadding:2.5,font:'helvetica'},
+        headStyles:{fillColor:[26,26,26],textColor:[255,255,255],fontSize:7.5,fontStyle:'bold'},
+        alternateRowStyles:{fillColor:[250,250,250]},
+        columnStyles:{0:{cellWidth:80},1:{cellWidth:48,fontStyle:'bold',halign:'center'},2:{cellWidth:54,textColor:[150,150,150],fontSize:7}},
+      });
+      y=doc.lastAutoTable.finalY+7;
+    }
+
+    if(av.motivo?.trim()){ y=pdfSecTitle(doc,'Prescrição / Recomendações',y);const ml=doc.splitTextToSize(av.motivo,182);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(50,50,50);doc.text(ml,14,y);y+=ml.length*4.5+6; }
+    const sigY=Math.max(y+10,248);
+    doc.setDrawColor(200,200,200);doc.setLineWidth(.3);doc.line(120,sigY,196,sigY);
+    doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(26,26,26);doc.text('Caio Macêdo',158,sigY+5,{align:'center'});
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(130,130,130);doc.text('CREF 007854-G/PI',158,sigY+9,{align:'center'});
+    pdfFooter(doc,i+1,total);
+  }
+  doc.save(`Relatorio_Postural_Premium_${nome.replace(/\s+/g,'_')}.pdf`);
+  notif(`✅ PDF Postural gerado!`);
+}
+
+function notif(msg){ const el=document.getElementById('notif');el.textContent=msg;el.style.opacity='1';setTimeout(()=>{el.style.opacity='0';},2500); }
+</script>
+</body>
+</html>
